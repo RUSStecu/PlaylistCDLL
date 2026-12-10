@@ -1,0 +1,14 @@
+# Build & compiled artifacts
+build/
+dist/
+*.class
+*.jar
+
+# NetBeans private user config
+nbproject/private/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
