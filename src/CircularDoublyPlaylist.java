@@ -6,18 +6,12 @@ public class CircularDoublyPlaylist {
     private SongNode last;
     private SongNode current;
     private int count;
-    private final AudioPlayer audioPlayer;
 
     public CircularDoublyPlaylist() {
-        this(new AudioPlayer());
-    }
-
-    public CircularDoublyPlaylist(AudioPlayer audioPlayer) {
         this.first = null;
         this.last = null;
         this.current = null;
         this.count = 0;
-        this.audioPlayer = audioPlayer;
     }
 
     public boolean isEmpty() {
@@ -40,10 +34,6 @@ public class CircularDoublyPlaylist {
         return current;
     }
 
-    public AudioPlayer getAudioPlayer() {
-        return audioPlayer;
-    }
-
     private void initSingleNode(SongNode newNode) {
         first = last = current = newNode;
         newNode.next = newNode;
@@ -53,11 +43,7 @@ public class CircularDoublyPlaylist {
 
     // Menambahkan lagu di awal playlist
     public void insertFirst(String title, String artist, String duration) {
-        insertFirst(title, artist, duration, null);
-    }
-
-    public void insertFirst(String title, String artist, String duration, String filePath) {
-        SongNode newNode = new SongNode(title, artist, duration, filePath);
+        SongNode newNode = new SongNode(title, artist, duration);
         if (isEmpty()) {
             initSingleNode(newNode);
         } else {
@@ -73,11 +59,7 @@ public class CircularDoublyPlaylist {
 
     // Menambahkan lagu di akhir playlist
     public void insertLast(String title, String artist, String duration) {
-        insertLast(title, artist, duration, null);
-    }
-
-    public void insertLast(String title, String artist, String duration, String filePath) {
-        SongNode newNode = new SongNode(title, artist, duration, filePath);
+        SongNode newNode = new SongNode(title, artist, duration);
         if (isEmpty()) {
             initSingleNode(newNode);
         } else {
@@ -93,10 +75,6 @@ public class CircularDoublyPlaylist {
 
     // Menyisipkan lagu baru setelah lagu dengan judul keyTitle
     public boolean insertAfter(String keyTitle, String title, String artist, String duration) {
-        return insertAfter(keyTitle, title, artist, duration, null);
-    }
-
-    public boolean insertAfter(String keyTitle, String title, String artist, String duration, String filePath) {
         if (isEmpty()) {
             System.out.println("[Gagal] Playlist masih kosong, tidak ada lagu \"" + keyTitle + "\".");
             return false;
@@ -108,7 +86,7 @@ public class CircularDoublyPlaylist {
             return false;
         }
 
-        SongNode newNode = new SongNode(title, artist, duration, filePath);
+        SongNode newNode = new SongNode(title, artist, duration);
         newNode.next = target.next;
         newNode.prev = target;
         target.next.prev = newNode;
@@ -166,18 +144,13 @@ public class CircularDoublyPlaylist {
 
     private void unlinkNode(SongNode target) {
         if (first == last) {
-            audioPlayer.stop();
             first = last = current = null;
             count = 0;
             return;
         }
 
         if (target == current) {
-            audioPlayer.stop();
             current = (target == last && target != first) ? target.prev : target.next;
-            if (current == target) {
-                current = target.next;
-            }
         }
 
         target.prev.next = target.next;
@@ -217,8 +190,7 @@ public class CircularDoublyPlaylist {
         }
         SongNode found = findNodeSilent(keyTitle);
         if (found != null) {
-            String audioInfo = found.hasAudioFile() ? " [Audio: " + found.filePath + "]" : " [Tanpa Audio]";
-            System.out.println("[Ditemukan] " + found.getInfo() + audioInfo);
+            System.out.println("[Ditemukan] " + found.getInfo());
         } else {
             System.out.println("[Tidak Ditemukan] Lagu \"" + keyTitle + "\" tidak ada dalam playlist.");
         }
@@ -237,7 +209,7 @@ public class CircularDoublyPlaylist {
             System.out.println("Playlist masih kosong.");
             return;
         }
-        playCurrentNode("Sedang memutar: ");
+        System.out.println("Sedang memutar: " + current.getInfo());
     }
 
     public boolean playSong(SongNode target) {
@@ -245,24 +217,8 @@ public class CircularDoublyPlaylist {
             return false;
         }
         current = target;
-        playCurrentNode("Sedang memutar: ");
+        System.out.println("Sedang memutar: " + current.getInfo());
         return true;
-    }
-
-    public void pauseOrResume() {
-        if (isEmpty()) {
-            System.out.println("Playlist masih kosong.");
-            return;
-        }
-        if (audioPlayer.pauseOrResume()) {
-            String state = audioPlayer.isPaused() ? "Dijeda (Paused): " : "Dilanjutkan (Playing): ";
-            System.out.println(state + current.getInfo());
-        }
-    }
-
-    public void stopAudio() {
-        audioPlayer.stop();
-        System.out.println("[Player] Pemutaran dihentikan.");
     }
 
     public void nextSong() {
@@ -271,7 +227,7 @@ public class CircularDoublyPlaylist {
             return;
         }
         current = current.next;
-        playCurrentNode("Next -> Sedang memutar: ");
+        System.out.println("Next -> Sedang memutar: " + current.getInfo());
         if (current == first && first != last) {
             System.out.println("   (Circular: kembali ke lagu pertama)");
         }
@@ -283,22 +239,9 @@ public class CircularDoublyPlaylist {
             return;
         }
         current = current.prev;
-        playCurrentNode("Prev -> Sedang memutar: ");
+        System.out.println("Prev -> Sedang memutar: " + current.getInfo());
         if (current == last && first != last) {
             System.out.println("   (Circular: melompat ke lagu terakhir)");
-        }
-    }
-
-    private void playCurrentNode(String prefix) {
-        System.out.println(prefix + current.getInfo());
-        if (current.hasAudioFile()) {
-            boolean started = audioPlayer.play(current.filePath);
-            if (started) {
-                System.out.println("   [Audio aktif via " + audioPlayer.getBackendName() + ": " + current.filePath + "]");
-            }
-        } else {
-            audioPlayer.stop();
-            System.out.println("   [Info: Lagu ini belum terhubung ke file audio]");
         }
     }
 
@@ -313,8 +256,7 @@ public class CircularDoublyPlaylist {
         int nomor = 1;
         do {
             String marker = (temp == current) ? " <-- [Now Playing]" : "";
-            String audioTag = temp.hasAudioFile() ? " [Audio]" : "";
-            System.out.println(nomor + ". " + temp.getInfo() + audioTag + marker);
+            System.out.println(nomor + ". " + temp.getInfo() + marker);
             temp = temp.next;
             nomor++;
         } while (temp != first);
@@ -331,14 +273,9 @@ public class CircularDoublyPlaylist {
         int nomor = 1;
         do {
             String marker = (temp == current) ? " <-- [Now Playing]" : "";
-            String audioTag = temp.hasAudioFile() ? " [Audio]" : "";
-            System.out.println(nomor + ". " + temp.getInfo() + audioTag + marker);
+            System.out.println(nomor + ". " + temp.getInfo() + marker);
             temp = temp.prev;
             nomor++;
         } while (temp != last);
-    }
-
-    public void shutdown() {
-        audioPlayer.stop();
     }
 }

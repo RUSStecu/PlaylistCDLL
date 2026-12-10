@@ -1,59 +1,5 @@
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-
-// Pengujian lengkap struktur data CircularDoublyPlaylist dan integrasi AudioPlayer
+// Pengujian lengkap struktur data CircularDoublyPlaylist
 public class PlaylistTest {
-
-    static class SpyAudioPlayer extends AudioPlayer {
-        final List<String> playedFiles = new ArrayList<>();
-        int stopCount = 0;
-        boolean mockPlaying = false;
-        boolean mockPaused = false;
-
-        SpyAudioPlayer() {
-            super(false);
-        }
-
-        @Override
-        public synchronized boolean play(String filePath) {
-            playedFiles.add(filePath);
-            mockPlaying = true;
-            mockPaused = false;
-            return true;
-        }
-
-        @Override
-        public synchronized boolean pauseOrResume() {
-            if (!mockPlaying) {
-                return false;
-            }
-            mockPaused = !mockPaused;
-            return true;
-        }
-
-        @Override
-        public synchronized void stop() {
-            stopCount++;
-            mockPlaying = false;
-            mockPaused = false;
-        }
-
-        @Override
-        public synchronized boolean isActive() {
-            return mockPlaying;
-        }
-
-        @Override
-        public synchronized boolean isPlaying() {
-            return mockPlaying && !mockPaused;
-        }
-
-        @Override
-        public synchronized boolean isPaused() {
-            return mockPlaying && mockPaused;
-        }
-    }
 
     private static int passed = 0;
 
@@ -96,14 +42,12 @@ public class PlaylistTest {
         check(bwd == pl.getLast(), "backward traversal must loop back to last");
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         testEmptyPlaylist();
         testInsertOperations();
         testNavigationAndCircularWrap();
         testDeleteOperationsAndEdgeCases();
         testFindCaseInsensitive();
-        testAudioIntegrationWithSpy();
-        testRealAudioPlayerSmoke();
 
         System.out.println("\n========================================");
         System.out.println("ALL TESTS PASSED! Total assertions: " + passed);
@@ -111,8 +55,7 @@ public class PlaylistTest {
     }
 
     private static void testEmptyPlaylist() {
-        SpyAudioPlayer spy = new SpyAudioPlayer();
-        CircularDoublyPlaylist pl = new CircularDoublyPlaylist(spy);
+        CircularDoublyPlaylist pl = new CircularDoublyPlaylist();
         assertCircularInvariants(pl);
         check(pl.deleteFirst() == null, "deleteFirst on empty returns null");
         check(pl.deleteLast() == null, "deleteLast on empty returns null");
@@ -124,11 +67,10 @@ public class PlaylistTest {
         pl.prevSong();
         pl.displayForward();
         pl.displayBackward();
-        check(spy.playedFiles.isEmpty(), "empty playlist should not play audio");
     }
 
     private static void testInsertOperations() {
-        CircularDoublyPlaylist pl = new CircularDoublyPlaylist(new SpyAudioPlayer());
+        CircularDoublyPlaylist pl = new CircularDoublyPlaylist();
         pl.insertFirst("B", "Artist B", "03:00");
         assertCircularInvariants(pl, "B");
         check(pl.getCurrent().title.equals("B"), "first inserted node becomes current");
@@ -151,7 +93,7 @@ public class PlaylistTest {
     }
 
     private static void testNavigationAndCircularWrap() {
-        CircularDoublyPlaylist pl = new CircularDoublyPlaylist(new SpyAudioPlayer());
+        CircularDoublyPlaylist pl = new CircularDoublyPlaylist();
         pl.insertLast("Lagu 1", "A", "01:00");
         pl.insertLast("Lagu 2", "B", "02:00");
         pl.insertLast("Lagu 3", "C", "03:00");
@@ -168,8 +110,7 @@ public class PlaylistTest {
     }
 
     private static void testDeleteOperationsAndEdgeCases() {
-        SpyAudioPlayer spy = new SpyAudioPlayer();
-        CircularDoublyPlaylist pl = new CircularDoublyPlaylist(spy);
+        CircularDoublyPlaylist pl = new CircularDoublyPlaylist();
         pl.insertLast("S1", "A", "01:00");
         pl.insertLast("S2", "B", "02:00");
         pl.insertLast("S3", "C", "03:00");
@@ -204,64 +145,15 @@ public class PlaylistTest {
     }
 
     private static void testFindCaseInsensitive() {
-        CircularDoublyPlaylist pl = new CircularDoublyPlaylist(new SpyAudioPlayer());
-        pl.insertLast("Senja Lo-Fi", "Demo", "00:10");
-        pl.insertLast("Arcade Pulse", "Chip", "00:07");
+        CircularDoublyPlaylist pl = new CircularDoublyPlaylist();
+        pl.insertLast("Lagu Pertama", "Artis A", "03:20");
+        pl.insertLast("Lagu Kedua", "Artis B", "04:05");
 
-        SongNode found = pl.find("  arcade pulse ");
-        check(found != null && found.title.equals("Arcade Pulse"), "find matches case-insensitive trimmed");
+        SongNode found = pl.find("  lagu kedua ");
+        check(found != null && found.title.equals("Lagu Kedua"), "find matches case-insensitive trimmed");
         check(pl.find("Unknown") == null, "find returns null when missing");
-    }
 
-    private static void testAudioIntegrationWithSpy() {
-        SpyAudioPlayer spy = new SpyAudioPlayer();
-        CircularDoublyPlaylist pl = new CircularDoublyPlaylist(spy);
-        pl.insertLast("Track 1", "Art", "00:10", "audio/senja_lofi.wav");
-        pl.insertLast("Track 2", "Art", "00:07", "audio/arcade_pulse.wav");
-        pl.insertLast("Track 3 NoAudio", "Art", "01:00");
-
-        pl.play();
-        check(spy.playedFiles.size() == 1 && spy.playedFiles.get(0).equals("audio/senja_lofi.wav"),
-                "play() triggers audio for Track 1");
-
-        pl.pauseOrResume();
-        check(spy.isPaused(), "pauseOrResume pauses active audio");
-        pl.pauseOrResume();
-        check(spy.isPlaying(), "second pauseOrResume resumes audio");
-
-        pl.nextSong();
-        check(spy.playedFiles.size() == 2 && spy.playedFiles.get(1).equals("audio/arcade_pulse.wav"),
-                "nextSong() plays Track 2 audio");
-
-        pl.nextSong();
-        check(spy.playedFiles.size() == 2 && !spy.isActive(),
-                "switching to song without audio stops previous audio");
-
-        pl.prevSong();
-        check(spy.playedFiles.size() == 3 && spy.playedFiles.get(2).equals("audio/arcade_pulse.wav"),
-                "prevSong() resumes Track 2 audio");
-
-        pl.deleteKey("Track 2");
-        check(!spy.isActive(), "deleting currently playing song stops audio");
-    }
-
-    private static void testRealAudioPlayerSmoke() throws Exception {
-        File sample = new File("audio/senja_lofi.wav");
-        check(sample.exists(), "sample audio file audio/senja_lofi.wav must exist");
-
-        AudioPlayer player = new AudioPlayer(true);
-        boolean started = player.play(sample.getPath());
-        check(started, "AudioPlayer should start playing sample WAV");
-        Thread.sleep(450);
-        check(player.isPlaying(), "AudioPlayer should report playing after 450ms");
-
-        boolean pausedOk = player.pauseOrResume();
-        check(pausedOk && player.isPaused(), "AudioPlayer should pause cleanly");
-
-        boolean resumedOk = player.pauseOrResume();
-        check(resumedOk && player.isPlaying(), "AudioPlayer should resume cleanly");
-
-        player.stop();
-        check(!player.isActive() && !player.isPlaying(), "AudioPlayer should stop cleanly");
+        check(pl.playSong(found), "playSong switches current to found song");
+        check(pl.getCurrent().title.equals("Lagu Kedua"), "current is now Lagu Kedua");
     }
 }

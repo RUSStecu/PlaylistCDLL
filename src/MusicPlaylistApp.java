@@ -1,9 +1,6 @@
-import java.io.File;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.Scanner;
 
-// Aplikasi CLI interaktif untuk pemutar musik berbasis Circular Doubly Linked List
+// Aplikasi CLI untuk pemutar musik berbasis Circular Doubly Linked List
 public class MusicPlaylistApp {
 
     private final CircularDoublyPlaylist playlist;
@@ -20,8 +17,9 @@ public class MusicPlaylistApp {
     }
 
     private void run() {
-        printBanner();
-        offerDemoLoad();
+        System.out.println("====================================================");
+        System.out.println("     MUSIC PLAYLIST (CIRCULAR DOUBLY LINKED LIST)   ");
+        System.out.println("====================================================");
 
         int pilihan;
         do {
@@ -33,36 +31,17 @@ public class MusicPlaylistApp {
             handleInput(pilihan);
         } while (pilihan != 0);
 
-        playlist.shutdown();
         scanner.close();
-    }
-
-    private void printBanner() {
-        System.out.println("====================================================");
-        System.out.println("      MUSIC PLAYLIST PLAYER (CDLL + CLI AUDIO)      ");
-        System.out.println("====================================================");
-    }
-
-    private void offerDemoLoad() {
-        System.out.print("Muat 3 lagu demo ber-audio dari folder audio/? (y/n): ");
-        if (!scanner.hasNextLine()) {
-            return;
-        }
-        String jawab = scanner.nextLine().trim();
-        if (jawab.equalsIgnoreCase("y") || jawab.equalsIgnoreCase("ya")) {
-            loadDemoTracks();
-        }
     }
 
     private void showMenu() {
         System.out.println("\n----------------------------------------------------");
         System.out.println("Now Playing : " + playlist.getCurrentSongInfo());
-        System.out.println("Status Audio: " + playlist.getAudioPlayer().getStatusLabel()
-                + " | Total Lagu: " + playlist.size());
+        System.out.println("Total Lagu  : " + playlist.size());
         System.out.println("----------------------------------------------------");
         System.out.println("1. Tambah Lagu");
         System.out.println("2. Hapus Lagu");
-        System.out.println("3. Kontrol Player (Play / Next / Prev / Pause / Stop)");
+        System.out.println("3. Kontrol Player (Play / Next / Previous)");
         System.out.println("4. Tampilkan Playlist (Maju / Mundur)");
         System.out.println("5. Cari Lagu");
         System.out.println("0. Keluar");
@@ -86,20 +65,10 @@ public class MusicPlaylistApp {
         System.out.println("1. Tambah di Awal (insertFirst)");
         System.out.println("2. Tambah di Akhir (insertLast)");
         System.out.println("3. Tambah Setelah Lagu Tertentu (insertAfter)");
-        System.out.println("4. Muat 3 Lagu Demo Bawaan (audio/)");
-        System.out.println("5. Import Semua File Audio dari Folder (.mp3/.wav/dll)");
         System.out.println("0. Kembali");
 
-        int mode = readInt("Pilih mode tambah [0-5]: ");
+        int mode = readInt("Pilih mode tambah [0-3]: ");
         if (mode == 0 || mode == Integer.MIN_VALUE) {
-            return;
-        }
-        if (mode == 4) {
-            loadDemoTracks();
-            return;
-        }
-        if (mode == 5) {
-            importAudioFolder();
             return;
         }
         if (mode < 1 || mode > 3) {
@@ -119,12 +88,11 @@ public class MusicPlaylistApp {
         String title = readNonEmptyString("Judul lagu : ");
         String artist = readNonEmptyString("Artis      : ");
         String duration = readNonEmptyString("Durasi (contoh 03:30): ");
-        String filePath = readOptionalAudioPath();
 
         switch (mode) {
-            case 1 -> playlist.insertFirst(title, artist, duration, filePath);
-            case 2 -> playlist.insertLast(title, artist, duration, filePath);
-            case 3 -> playlist.insertAfter(keyTitle, title, artist, duration, filePath);
+            case 1 -> playlist.insertFirst(title, artist, duration);
+            case 2 -> playlist.insertLast(title, artist, duration);
+            case 3 -> playlist.insertAfter(keyTitle, title, artist, duration);
         }
     }
 
@@ -163,17 +131,13 @@ public class MusicPlaylistApp {
         System.out.println("1. Play (Putar Lagu Aktif)");
         System.out.println("2. Next (Lagu Berikutnya)");
         System.out.println("3. Previous (Lagu Sebelumnya)");
-        System.out.println("4. Pause / Resume Audio");
-        System.out.println("5. Stop Audio");
         System.out.println("0. Kembali");
 
-        int aksi = readInt("Pilih aksi [0-5]: ");
+        int aksi = readInt("Pilih aksi [0-3]: ");
         switch (aksi) {
             case 1 -> playlist.play();
             case 2 -> playlist.nextSong();
             case 3 -> playlist.prevSong();
-            case 4 -> playlist.pauseOrResume();
-            case 5 -> playlist.stopAudio();
             case 0, Integer.MIN_VALUE -> { }
             default -> System.out.println("[Error] Aksi player tidak valid.");
         }
@@ -212,99 +176,6 @@ public class MusicPlaylistApp {
                 playlist.playSong(found);
             }
         }
-    }
-
-    private void loadDemoTracks() {
-        File audioDir = resolveAudioDirectory();
-        String base = (audioDir != null) ? audioDir.getPath() + File.separator : "audio" + File.separator;
-        playlist.insertLast("Senja Lo-Fi", "Studio Demo", "00:10", base + "senja_lofi.wav");
-        playlist.insertLast("Arcade Pulse", "Chip Synth", "00:07", base + "arcade_pulse.wav");
-        playlist.insertLast("Sunrise Chords", "Morning Keys", "00:10", base + "sunrise_chords.wav");
-    }
-
-    private void importAudioFolder() {
-        System.out.print("Masukkan path folder musik (kosongkan untuk folder audio/): ");
-        String input = scanner.hasNextLine() ? stripQuotes(scanner.nextLine().trim()) : "";
-        File dir = input.isEmpty() ? resolveAudioDirectory() : new File(input);
-        if (dir == null || !dir.exists() || !dir.isDirectory()) {
-            System.out.println("[Error] Folder tidak ditemukan.");
-            return;
-        }
-
-        File[] files = dir.listFiles((d, name) -> isSupportedAudioName(name));
-        if (files == null || files.length == 0) {
-            System.out.println("[Info] Tidak ada file audio (.mp3/.wav/.flac/.ogg/.m4a) di folder tersebut.");
-            return;
-        }
-
-        Arrays.sort(files, Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER));
-        int added = 0;
-        for (File f : files) {
-            String title = stripExtension(f.getName());
-            playlist.insertLast(title, "Local File", "--:--", f.getAbsolutePath());
-            added++;
-        }
-        System.out.println("[Berhasil] " + added + " file audio berhasil diimpor dari " + dir.getPath());
-    }
-
-    private File resolveAudioDirectory() {
-        File local = new File("audio");
-        if (local.exists() && local.isDirectory()) {
-            return local;
-        }
-        File parent = new File("../audio");
-        if (parent.exists() && parent.isDirectory()) {
-            return parent;
-        }
-        return null;
-    }
-
-    private boolean isSupportedAudioName(String name) {
-        String lower = name.toLowerCase();
-        return lower.endsWith(".mp3")
-                || lower.endsWith(".wav")
-                || lower.endsWith(".flac")
-                || lower.endsWith(".ogg")
-                || lower.endsWith(".m4a")
-                || lower.endsWith(".aac")
-                || lower.endsWith(".opus");
-    }
-
-    private String stripExtension(String fileName) {
-        int idx = fileName.lastIndexOf('.');
-        return (idx > 0) ? fileName.substring(0, idx) : fileName;
-    }
-
-    private String readOptionalAudioPath() {
-        while (true) {
-            System.out.print("Path file audio (.mp3/.wav, Enter jika tidak ada): ");
-            if (!scanner.hasNextLine()) {
-                return null;
-            }
-            String raw = stripQuotes(scanner.nextLine().trim());
-            if (raw.isEmpty()) {
-                return null;
-            }
-            File f = new File(raw);
-            if (f.exists() && f.isFile()) {
-                return f.getAbsolutePath();
-            }
-            System.out.println("[Peringatan] File tidak ditemukan di: " + raw);
-            System.out.print("Tetap simpan tanpa file yang valid, atau coba lagi? (coba/lewati): ");
-            if (scanner.hasNextLine() && scanner.nextLine().trim().equalsIgnoreCase("lewati")) {
-                return null;
-            }
-        }
-    }
-
-    private String stripQuotes(String text) {
-        if ((text.startsWith("\"") && text.endsWith("\""))
-                || (text.startsWith("'") && text.endsWith("'"))) {
-            if (text.length() >= 2) {
-                return text.substring(1, text.length() - 1).trim();
-            }
-        }
-        return text;
     }
 
     private String readNonEmptyString(String prompt) {
