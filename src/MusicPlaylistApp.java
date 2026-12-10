@@ -20,6 +20,7 @@ public class MusicPlaylistApp {
         System.out.println("====================================================");
         System.out.println("     MUSIC PLAYLIST (CIRCULAR DOUBLY LINKED LIST)   ");
         System.out.println("====================================================");
+        seedDefaultSongs();
 
         int pilihan;
         do {
@@ -32,6 +33,12 @@ public class MusicPlaylistApp {
         } while (pilihan != 0);
 
         scanner.close();
+    }
+
+    private void seedDefaultSongs() {
+        playlist.insertLast("Lagu 1", "Artis A", "03:20");
+        playlist.insertLast("Lagu 2", "Artis B", "04:05");
+        playlist.insertLast("Lagu 3", "Artis C", "02:50");
     }
 
     private void showMenu() {
